@@ -39,15 +39,19 @@ function login(me) {
 function runCard(r) {
   const rows = (r.results ?? []).map((x) => `<tr><td><span class="dot ${x.outcome}"></span>${esc(x.id)}</td><td>${esc(x.title)}</td><td class="${x.outcome}">${esc(x.outcome.toUpperCase())}</td><td>${esc(x.detail)}</td></tr>`).join('');
   const failing = (r.results ?? []).filter((x) => x.outcome === 'fail');
-  const rev = r.revealed && (r.mode !== 'blind' || r.state === 'revealed') ? r.revealed : null;
+  const rev = r.revealed;
+  const bug = rev && bugs.find((b) => b.id === rev.draw);
+  const live = ['queued', 'picked', 'waking', 'arming', 'armed', 'testing'].includes(r.state);
+  // Blind runs keep the bug hidden until REVEAL. Every other mode shows it from the start.
+  const what = r.mode === 'blind' && r.state !== 'revealed' ? '<span class="tag">BUG HIDDEN · SEALED</span>' : rev ? `<span class="tag">${rev.draw === 'NONE' ? 'NO BUG' : esc(rev.draw)}</span> <span>${rev.draw === 'NONE' ? 'Healthy product, nothing planted.' : esc(bug?.title ?? '')}</span>` : '';
   return `<div class="card" data-run="${r.id}">
-    <div class="row"><span class="tag">${esc(r.id)}</span><span class="tag ${r.state === 'error' || r.state === 'invalid' ? 'fail' : ''}">${STATE[r.state] ?? r.state}</span>${r.workflowUrl ? `<a href="${esc(r.workflowUrl)}" target="_blank" rel="noopener">GITHUB RUN</a>` : ''}${['queued', 'picked', 'waking', 'arming', 'armed', 'testing'].includes(r.state) ? `<button class="sec" data-cancel="${r.id}">CANCEL</button>` : ''}</div>
-    ${r.commit ? `<p class="mono dim">SEALED sha256</p><p class="big">${esc(r.commit.slice(0, 4))}…${esc(r.commit.slice(-4))}</p><p class="mono dim" style="word-break:break-all">${esc(r.commit)}</p>` : ''}
+    <div class="row"><span class="tag">${esc(r.mode.toUpperCase())}</span><span class="tag ${r.state === 'error' || r.state === 'invalid' ? 'fail' : live ? 'warn' : ''}">${STATE[r.state] ?? r.state}</span>${r.workflowUrl ? `<a href="${esc(r.workflowUrl)}" target="_blank" rel="noopener">GITHUB RUN</a>` : ''}${live ? `<button class="sec" data-cancel="${r.id}">CANCEL</button>` : ''}</div>
+    <p>${what}</p>
     ${r.error ? `<p class="fail">${esc(r.error)}</p>` : ''}
     ${r.verdict ? `<p class="big ${r.verdict === 'HEALTHY' ? 'pass' : r.verdict === 'FAILURES' ? 'fail' : 'error'}">${esc(r.verdict)}</p>${failing.map((x) => `<p class="fail">${esc(x.id)} — ${esc(x.detail || x.title)}</p>`).join('')}` : ''}
-    ${r.reportSha ? `<p class="mono dim">REPORT sha256 ${esc(r.reportSha.slice(0, 16))}… · <a href="/r/${esc(r.id)}" target="_blank" rel="noopener">REPORT</a></p>` : ''}
+    ${r.reportSha ? `<p class="mono dim">REPORT FROZEN ✓ · <a href="/r/${esc(r.id)}" target="_blank" rel="noopener">OPEN REPORT</a></p>` : ''}
     ${r.state === 'frozen' && r.mode === 'blind' ? `<button class="primary" data-reveal="${r.id}">REVEAL</button>` : ''}
-    ${rev ? `<div id="rev-${r.id}"></div>` : ''}
+    ${rev && r.mode === 'blind' ? `<div id="rev-${r.id}"></div>` : ''}
     ${rows ? `<table><tr><th>ID</th><th>Scenario</th><th>Result</th><th>Detail</th></tr>${rows}</table>` : ''}
   </div>`;
 }
@@ -58,7 +62,7 @@ async function showReveal(r) {
   const { draw, salt } = r.revealed;
   const match = (await sha(`${draw}:${salt}`)) === r.commit;
   const bug = bugs.find((b) => b.id === draw);
-  box.innerHTML = `<p class="big">${draw === 'NONE' ? 'NONE — HEALTHY PRODUCT' : esc(draw + ' — ' + (bug?.title ?? ''))}</p><p class="mono">HASH ${match ? '<span class="pass">MATCH ✓</span>' : '<span class="fail">MISMATCH ✗</span>'} · ${esc(r.score ?? '')}</p>`;
+  box.innerHTML = `<p class="big">${draw === 'NONE' ? 'NO BUG — HEALTHY PRODUCT' : esc(draw + ' — ' + (bug?.title ?? ''))}</p><p class="mono">SEAL ${match ? '<span class="pass">VERIFIED ✓</span>' : '<span class="fail">MISMATCH ✗</span>'} · ${esc(r.score ?? '')}</p>`;
 }
 
 function paint() {

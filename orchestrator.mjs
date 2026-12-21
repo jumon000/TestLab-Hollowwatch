@@ -25,7 +25,7 @@ export function view(r) {
   const { draw, salt, sealed, ...rest } = r;
   const open = r.state === 'revealed' || r.mode !== 'blind';
   if (!open) delete rest.score; // a score of CAUGHT or MISSED would give the draw away
-  return { ...rest, revealed: open ? { draw, salt } : null };
+  return { ...rest, revealed: open && draw ? { draw, salt } : null };
 }
 
 async function product(path, init = {}) {
