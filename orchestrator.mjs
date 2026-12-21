@@ -49,9 +49,10 @@ export async function wake(r) {
 }
 const bootId = async () => (await (await product('/api/lab/boot')).json()).bootId;
 
-export async function disarm() {
+/** `since`: delete the incidents and extra drones this run created, and restore the default drones. */
+export async function disarm(since) {
   await signed('/api/lab/bug', 'DELETE').catch(() => null);
-  await signed('/api/lab/reset', 'POST').catch(() => null);
+  await signed('/api/lab/reset', 'POST', since ? { since } : undefined).catch(() => null);
 }
 
 function score(r, report) {
@@ -127,7 +128,7 @@ async function execute(r) {
     await G.writeFile(`lab/reports/${r.id}/run.json`, JSON.stringify(summary, null, 2), `lab: ${r.id} run.json`).catch(() => null);
     await G.appendIndex({ runId: r.id, mode: r.mode, commit: r.commit, draw: r.draw, salt: r.salt, verdict: 'INVALID', score: e.invalid ? 'INVALID' : 'ERROR', error: e.message, startedAt: new Date(started).toISOString() }).catch(() => null);
   } finally {
-    if (armed || true) await disarm();
+    if (armed || true) await disarm(started - 5000);
   }
 }
 
