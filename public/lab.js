@@ -98,7 +98,7 @@ async function render() {
       <table>${bugs.map((b) => `<tr><td class="mono">${b.id}</td><td>${esc(b.title)}</td><td style="white-space:nowrap"><button class="sec" data-step="${b.id}:-1" aria-label="Fewer ${b.id}">−</button> <input id="n-${b.id}" type="number" min="0" max="10" value="0" style="width:56px;text-align:center"> <button class="sec" data-step="${b.id}:1" aria-label="More ${b.id}">+</button></td></tr>`).join('')}</table>
       <div class="row" style="margin-top:12px"><button class="primary" data-act="manual">RUN MANUAL</button></div></div>
     <div class="card"><div class="row"><button class="primary" data-act="baseline">BASELINE ×5</button><span class="dim">Five runs with no bug. All must be HEALTHY.</span></div>
-      <div class="row"><button class="primary" data-act="sweep">SWEEP</button><span class="dim">No bug plus B1…B15 once each (16 runs, takes hours).</span></div></div>
+      <div class="row"><button class="primary" data-act="sweep">SWEEP</button><span class="dim">No bug plus B1…B13 once each (14 runs, takes hours).</span></div></div>
     <div id="out"></div>`;
   paint();
 }

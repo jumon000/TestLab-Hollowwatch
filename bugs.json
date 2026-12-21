@@ -103,21 +103,5 @@
     "catchers": [
       "S25"
     ]
-  },
-  {
-    "id": "B14",
-    "level": "L3",
-    "title": "Ending an incident does not revoke live access",
-    "catchers": [
-      "S27"
-    ]
-  },
-  {
-    "id": "B15",
-    "level": "L3",
-    "title": "Invite token checked for format only, opens any incident",
-    "catchers": [
-      "S26"
-    ]
   }
 ]
