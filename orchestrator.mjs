@@ -83,7 +83,9 @@ async function execute(r) {
     set(r, { state: 'armed' });
 
     const commitSha = await G.headSha();
-    await G.dispatch({ runId: r.id, commit: commitSha, sealed });
+    // A manual run is not blind, so it may run only the scenarios that can catch its bug (much faster).
+    const only = r.mode === 'manual' ? ['S00', ...(draw === 'NONE' ? ['S01', 'S13'] : BUGS.find((b) => b.id === draw)?.catchers ?? [])].join(',') : undefined;
+    await G.dispatch({ runId: r.id, commit: commitSha, sealed, ...(only ? { only } : {}) });
     set(r, { state: 'testing', gitCommit: commitSha });
     let wf = null;
     for (let i = 0; i < 30 && !wf; i++) {
