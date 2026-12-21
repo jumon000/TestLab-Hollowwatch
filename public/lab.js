@@ -8,8 +8,8 @@ const api = async (p, o = {}) => {
 };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const sha = async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('');
-const TABS = ['BLIND', 'BASELINE', 'MANUAL', 'SWEEP', 'HISTORY'];
-let tab = 'BLIND';
+const TABS = ['DASHBOARD', 'LOGS'];
+let tab = 'DASHBOARD';
 let bugs = [];
 const runs = new Map();
 const STATE = { queued: 'QUEUED', picked: 'PICKING', waking: 'WAKING PRODUCT (≈1 MIN)', arming: 'ARMING', armed: 'ARMED', testing: 'TESTING', frozen: 'FROZEN', revealed: 'REVEALED', error: 'ERROR', invalid: 'INVALID', cancelled: 'CANCELLED' };
@@ -79,28 +79,43 @@ async function launch(body) {
 }
 
 async function render() {
-  if (tab === 'HISTORY') {
+  if (tab === 'LOGS') {
     app.innerHTML = '<div class="card"><p class="mono dim">LOADING…</p></div>';
     const h = await api('/lab/api/history').catch((e) => ({ error: e.message }));
     if (h.error) { app.innerHTML = `<div class="card fail">${esc(h.error)}</div>`; return; }
     app.innerHTML = `<p class="mono dim">ACTIONS MINUTES THIS MONTH ≈ ${h.minutesThisMonth} / ${h.budget}</p><div class="card"><table><tr><th>Run</th><th>Mode</th><th>Draw</th><th>Verdict</th><th>Score</th><th>Report</th></tr>${h.history.map((x) => `<tr><td>${esc(x.runId)}</td><td>${esc(x.mode)}</td><td>${esc(x.draw)}</td><td>${esc(x.verdict)}</td><td>${esc(x.score)}</td><td><a href="/r/${esc(x.runId)}">OPEN</a></td></tr>`).join('')}</table></div>`;
     return;
   }
-  const controls = {
-    BLIND: '<button class="primary" data-run="blind:1">RUN BLIND ×1</button> <button class="sec" data-run="blind:5">RUN BLIND ×5</button>',
-    BASELINE: '<button class="primary" data-run="baseline:5">RUN ×5 (NO BUG)</button> <span class="dim">Every row must be HEALTHY. False alarms must be 0.</span>',
-    MANUAL: `<select id="bug"><option value="NONE">NONE</option>${bugs.map((b) => `<option value="${b.id}">${b.id} — ${esc(b.title)}</option>`).join('')}</select> <button class="primary" data-run="manual:1">RUN (NOT BLIND)</button>`,
-    SWEEP: '<button class="primary" data-run="sweep:14">RUN SWEEP (14 RUNS)</button> <span class="dim">NONE + B1…B13 once each. Takes hours of Actions time.</span>',
-  }[tab];
-  app.innerHTML = `<div class="card"><div class="row">${controls}</div></div><div id="out"></div>`;
+  app.innerHTML = `
+    <div class="card"><p class="big">TEST LAB</p>
+      <p>A blind tester for HollowWatch: the lab secretly arms the live product with a hidden bug (or none), a separate tester runs real browsers against it, and only then reveals what was planted.</p>
+      <p class="dim">Each run is sealed with a hash first, so the choice can't change afterwards, then scored as caught, missed or false alarm.</p></div>
+    <div class="card"><p class="tag">BLIND</p><div class="row"><label>HOW MANY RUNS <input id="blindN" type="number" min="1" max="20" value="1" style="width:80px"></label><button class="primary" data-act="blind">RUN BLIND</button></div></div>
+    <div class="card"><p class="tag">MANUAL <span class="dim">(NOT BLIND)</span></p>
+      <table>${bugs.map((b) => `<tr><td class="mono">${b.id}</td><td>${esc(b.title)}</td><td style="white-space:nowrap"><button class="sec" data-step="${b.id}:-1" aria-label="Fewer ${b.id}">−</button> <input id="n-${b.id}" type="number" min="0" max="10" value="0" style="width:56px;text-align:center"> <button class="sec" data-step="${b.id}:1" aria-label="More ${b.id}">+</button></td></tr>`).join('')}</table>
+      <div class="row" style="margin-top:12px"><button class="primary" data-act="manual">RUN MANUAL</button></div></div>
+    <div class="card"><div class="row"><button class="primary" data-act="baseline">BASELINE ×5</button><span class="dim">Five runs with no bug. All must be HEALTHY.</span></div>
+      <div class="row"><button class="primary" data-act="sweep">SWEEP</button><span class="dim">No bug plus B1…B13 once each (14 runs, takes hours).</span></div></div>
+    <div id="out"></div>`;
   paint();
 }
 
 document.addEventListener('click', async (e) => {
   const t = e.target;
   try {
-    if (t.dataset.run) { const [mode, n] = t.dataset.run.split(':'); await launch({ mode, count: Number(n), bug: $('#bug')?.value }); }
-    if (t.dataset.reveal) { const out = await api(`/lab/api/run/${t.dataset.reveal}/reveal`, { method: 'POST' }); const r = await api(`/lab/api/run/${t.dataset.reveal}`); runs.set(r.id, r); paint(); }
+    if (t.dataset.step) {
+      const [id, d] = t.dataset.step.split(':');
+      const inp = $(`#n-${id}`);
+      inp.value = Math.min(10, Math.max(0, Number(inp.value || 0) + Number(d)));
+    }
+    if (t.dataset.act === 'blind') await launch({ mode: 'blind', count: Number($('#blindN').value) || 1 });
+    if (t.dataset.act === 'baseline') await launch({ mode: 'baseline' });
+    if (t.dataset.act === 'sweep') await launch({ mode: 'sweep' });
+    if (t.dataset.act === 'manual') {
+      const plan = Object.fromEntries(bugs.map((b) => [b.id, Number($(`#n-${b.id}`).value) || 0]).filter(([, n]) => n > 0));
+      await launch({ mode: 'manual', plan });
+    }
+    if (t.dataset.reveal) { await api(`/lab/api/run/${t.dataset.reveal}/reveal`, { method: 'POST' }); const r = await api(`/lab/api/run/${t.dataset.reveal}`); runs.set(r.id, r); paint(); }
     if (t.dataset.cancel) await api(`/lab/api/run/${t.dataset.cancel}/cancel`, { method: 'POST' });
   } catch (x) { alert(x.message); }
 });

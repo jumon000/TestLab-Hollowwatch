@@ -139,13 +139,19 @@ async function pump() {
 }
 
 /** modes: blind (count), baseline (5 healthy), manual (chosen bug, not blind), sweep (NONE + every bug). */
-export function start({ mode, count = 1, bug }) {
-  const plan =
-    mode === 'baseline' ? Array(5).fill('NONE') :
-    mode === 'sweep' ? ['NONE', ...BUGS.map((b) => b.id)] :
-    mode === 'manual' ? [bug === 'NONE' ? 'NONE' : bug] :
-    Array(Math.min(Math.max(count, 1), 5)).fill(null);
-  if (mode === 'manual' && bug !== 'NONE' && !BUGS.some((b) => b.id === bug)) throw new Error('unknown bug');
+export function start({ mode, count = 1, bug, plan: wanted }) {
+  let plan;
+  if (mode === 'baseline') plan = Array(5).fill('NONE');
+  else if (mode === 'sweep') plan = ['NONE', ...BUGS.map((b) => b.id)];
+  else if (mode === 'manual') {
+    // wanted = { B1: 2, B5: 1, ... }: each chosen bug, that many times
+    plan = Object.entries(wanted ?? {}).flatMap(([id, n]) => {
+      if (!BUGS.some((b) => b.id === id)) throw new Error(`unknown bug ${id}`);
+      return Array(Math.min(Math.max(Math.floor(Number(n) || 0), 0), 10)).fill(id);
+    });
+    if (!plan.length) throw new Error('Choose at least one bug.');
+  } else plan = Array(Math.min(Math.max(Math.floor(Number(count) || 1), 1), 20)).fill(null);
+  if (plan.length > 40) throw new Error('Too many runs in one batch (max 40).');
   const batch = randomUUID().slice(0, 6);
   const ids = plan.map((forced, i) => {
     const id = `${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${batch}-${i + 1}`;
