@@ -1,0 +1,15 @@
+[
+  { "id": "B1",  "level": "L1",    "title": "Join stays enabled while pending; server dedupe skipped",         "catchers": ["S02"] },
+  { "id": "B2",  "level": "L1",    "title": "UI says sent/ended before the server confirms",                   "catchers": ["S03"] },
+  { "id": "B3",  "level": "L2",    "title": "Freshness from receive time: replayed value shown LIVE",          "catchers": ["S07"] },
+  { "id": "B4",  "level": "L2",    "title": "Out-of-order guard removed: drone jumps back",                    "catchers": ["S08"] },
+  { "id": "B5",  "level": "L2",    "title": "Drone switch changes label but keeps the old video",              "catchers": ["S09"] },
+  { "id": "B6",  "level": "L2",    "title": "Video label LIVE ignores frame progress",                         "catchers": ["S10"] },
+  { "id": "B7",  "level": "L3",    "title": "Reconnect re-sends a marker with a new event id",                 "catchers": ["S12", "S14"] },
+  { "id": "B8",  "level": "L3",    "title": "Direct message broadcast to everyone",                            "catchers": ["S13"] },
+  { "id": "B9",  "level": "L3",    "title": "Review sorted by clientTs; actor = last joiner",                  "catchers": ["S16"] },
+  { "id": "B10", "level": "L3",    "title": "Server takes the actor from the payload, not the token",          "catchers": ["S19"] },
+  { "id": "B11", "level": "L3",    "title": "Ledger verify checks only the last hash",                         "catchers": ["S21"] },
+  { "id": "B12", "level": "L1/L3", "title": "Location denied: participant silently not added",                 "catchers": ["S20"] },
+  { "id": "B13", "level": "L3",    "title": "Hollow context ignores DM recipients",                            "catchers": ["S25"] }
+]

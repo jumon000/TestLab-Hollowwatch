@@ -1,0 +1,23 @@
+:root{--bg:#161616;--surface:#1e1e1e;--line:#3a3a3a;--text:#ececec;--dim:#9a9a9a;--accent:#e2592a;--ok:#3fb37f;--warn:#e0a526;--bad:#e5484d}
+@media(prefers-color-scheme:light){:root{--bg:#f4f3f0;--surface:#fff;--line:#d6d3cc;--text:#161616;--dim:#5e5e5e;--accent:#c9471b;--ok:#1f8a5b;--warn:#a87500;--bad:#c62f34}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg) radial-gradient(var(--line) 1px,transparent 1px) 0 0/22px 22px;color:var(--text);font:13px "Hanken Grotesk","Satoshi",sans-serif}
+.mono,button,th,label,.tag{font-family:"Martian Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+header{display:flex;gap:24px;align-items:center;height:40px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--surface)}
+header b{letter-spacing:.02em;font-size:13px}
+nav{display:flex;gap:4px;flex:1}
+nav button{background:none;border:1px solid transparent;color:var(--dim);padding:6px 10px;cursor:pointer}
+nav button.on{color:var(--text);border-color:var(--line);border-bottom-color:var(--accent)}
+.wrap{max-width:980px;margin:24px auto;padding:0 16px}
+.card{border:1px dashed var(--line);background:var(--surface);padding:16px;margin:0 0 16px}
+button.primary{background:var(--accent);color:#fff;border:1px solid var(--accent);padding:8px 14px;cursor:pointer}
+button.sec{background:none;color:var(--text);border:1px solid var(--line);padding:8px 14px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+input,select{background:var(--bg);color:var(--text);border:1px solid var(--line);padding:8px;font:inherit}
+table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.pass{color:var(--ok)}.fail{color:var(--bad)}.error,.skip{color:var(--warn)}
+.dot{display:inline-block;width:8px;height:8px;margin-right:6px;background:var(--dim)}.dot.pass{background:var(--ok)}.dot.fail{background:var(--bad)}.dot.error,.dot.skip{background:var(--warn)}
+.big{font:600 22px "Martian Mono",monospace;letter-spacing:.02em;word-break:break-all}
+.dim{color:var(--dim)}a{color:var(--accent)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+@media(prefers-reduced-motion:no-preference){.card{transition:opacity .15s}}

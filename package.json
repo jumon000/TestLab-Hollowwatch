@@ -1,0 +1,9 @@
+{
+  "name": "hollowwatch-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node server.mjs" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "adm-zip": "^0.5.16", "express": "^4.21.0" }
+}
