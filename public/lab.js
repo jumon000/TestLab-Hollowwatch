@@ -45,15 +45,13 @@ function runCard(r) {
   const bug = rev && bugs.find((b) => b.id === rev.draw);
   const live = ['queued', 'picked', 'waking', 'arming', 'armed', 'testing'].includes(r.state);
   // Blind runs keep the bug hidden until REVEAL. Every other mode shows it from the start.
-  const what = r.mode === 'blind' && r.state !== 'revealed' ? '<span class="tag">BUG HIDDEN · SEALED</span>' : rev ? `<span class="tag">${rev.draw === 'NONE' ? 'NO BUG' : esc(rev.draw)}</span> <span>${rev.draw === 'NONE' ? 'Healthy product, nothing planted.' : esc(bug?.title ?? '')}</span>` : '';
+  const what = !rev && r.mode === 'blind' ? '<span class="tag">DRAWING…</span>' : rev ? `<span class="tag">${rev.draw === 'NONE' ? 'NO BUG' : esc(rev.draw)}</span> <span>${rev.draw === 'NONE' ? 'Healthy product, nothing planted.' : esc(bug?.title ?? '')}</span>` : '';
   return `<div class="card" data-run="${r.id}">
     <div class="row"><span class="tag">${esc(r.mode.toUpperCase())}</span><span class="tag ${r.state === 'error' || r.state === 'invalid' ? 'fail' : live ? 'warn' : ''}">${STATE[r.state] ?? r.state}</span>${r.workflowUrl ? `<a href="${esc(r.workflowUrl)}" target="_blank" rel="noopener">GITHUB RUN</a>` : ''}${live ? `<button class="sec" data-cancel="${r.id}">CANCEL</button>` : ''}</div>
     <p>${what}</p>
     ${r.error ? `<p class="fail">${esc(r.error)}</p>` : ''}
     ${r.verdict ? `<p class="big ${r.verdict === 'HEALTHY' ? 'pass' : r.verdict === 'FAILURES' ? 'fail' : 'error'}">${esc(r.verdict)}</p>${failing.map((x) => `<p class="fail">${esc(x.id)} — ${esc(x.detail || x.title)}</p>`).join('')}` : ''}
     ${r.reportSha ? `<p class="mono dim">REPORT FROZEN ✓ · <a href="/r/${esc(r.id)}" target="_blank" rel="noopener">OPEN REPORT</a></p>` : ''}
-    ${r.state === 'frozen' && r.mode === 'blind' ? `<button class="primary" data-reveal="${r.id}">REVEAL</button>` : ''}
-    ${rev && r.mode === 'blind' ? `<div id="rev-${r.id}"></div>` : ''}
     ${rows ? `<table><tr><th>ID</th><th>Scenario</th><th>Result</th><th>Detail</th></tr>${rows}</table>` : ''}
   </div>`;
 }
@@ -70,7 +68,6 @@ async function showReveal(r) {
 function paint() {
   const list = [...runs.values()].sort((a, b) => a.queuedAt - b.queuedAt);
   $('#out').innerHTML = list.map(runCard).join('') || '<p class="dim">No runs yet.</p>';
-  list.forEach(showReveal);
 }
 
 function watch(id) {

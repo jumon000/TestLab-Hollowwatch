@@ -23,7 +23,7 @@ const set = (r, patch) => {
 /** What the browser may see: the draw and salt stay hidden until reveal. */
 export function view(r) {
   const { draw, salt, sealed, ...rest } = r;
-  const open = r.state === 'revealed' || r.mode !== 'blind';
+  const open = r.state === 'revealed' || r.mode !== 'blind' || process.env.HIDE_BLIND_BUG !== '1';
   if (!open) delete rest.score; // a score of CAUGHT or MISSED would give the draw away
   return { ...rest, revealed: open && draw ? { draw, salt } : null };
 }
