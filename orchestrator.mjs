@@ -117,10 +117,12 @@ async function execute(r) {
     }
     const line = { runId: r.id, mode: r.mode, commit: r.commit, draw, salt, verdict: report.verdict, score: sc.score, reportSha: r.reportSha, workflowRunUrl: r.workflowUrl, startedAt: new Date(started).toISOString(), durationS: Math.round((Date.now() - started) / 1000) };
     await G.appendIndex(line).catch((e) => r.log.push(`index write failed: ${e.message}`));
-    set(r, { state: r.mode === 'blind' ? 'frozen' : 'revealed', durationS: line.durationS });
+    set(r, { state: 'revealed', durationS: line.durationS });
   } catch (e) {
     if (r.workflowId && (r.cancelled || /timed out/.test(e.message))) await G.cancelRun(r.workflowId);
     set(r, { state: e.invalid ? 'invalid' : r.cancelled ? 'cancelled' : 'error', error: e.message });
+    const summary = { runId: r.id, mode: r.mode, draw: r.draw, state: r.state, error: e.message, workflowUrl: r.workflowUrl ?? null, at: new Date().toISOString() };
+    await G.writeFile(`lab/reports/${r.id}/run.json`, JSON.stringify(summary, null, 2), `lab: ${r.id} run.json`).catch(() => null);
     await G.appendIndex({ runId: r.id, mode: r.mode, commit: r.commit, draw: r.draw, salt: r.salt, verdict: 'INVALID', score: e.invalid ? 'INVALID' : 'ERROR', error: e.message, startedAt: new Date(started).toISOString() }).catch(() => null);
   } finally {
     if (armed || true) await disarm();

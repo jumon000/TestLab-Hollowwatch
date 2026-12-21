@@ -24,6 +24,8 @@ async function boot() {
   nav.onclick = (e) => { if (e.target.dataset.t) { tab = e.target.dataset.t; boot(); } };
   const p = await api('/lab/api/product').catch(() => ({}));
   $('#prod').innerHTML = `<span class="dot ${p.awake ? 'pass' : ''}"></span>${p.awake ? 'AWAKE' : 'ASLEEP'}`;
+  const live = await api('/lab/api/runs').catch(() => []);
+  live.forEach((r) => { runs.set(r.id, r); if (!['revealed', 'error', 'invalid', 'cancelled'].includes(r.state)) watch(r.id); });
   render();
 }
 
@@ -87,7 +89,7 @@ async function render() {
     app.innerHTML = '<div class="card"><p class="mono dim">LOADING…</p></div>';
     const h = await api('/lab/api/history').catch((e) => ({ error: e.message }));
     if (h.error) { app.innerHTML = `<div class="card fail">${esc(h.error)}</div>`; return; }
-    app.innerHTML = `<p class="mono dim">ACTIONS MINUTES THIS MONTH ≈ ${h.minutesThisMonth} / ${h.budget}</p><div class="card"><table><tr><th>Run</th><th>Mode</th><th>Draw</th><th>Verdict</th><th>Score</th><th>Report</th></tr>${h.history.map((x) => `<tr><td>${esc(x.runId)}</td><td>${esc(x.mode)}</td><td>${esc(x.draw)}</td><td>${esc(x.verdict)}</td><td>${esc(x.score)}</td><td><a href="/r/${esc(x.runId)}">OPEN</a></td></tr>`).join('')}</table></div>`;
+    app.innerHTML = `<p class="mono dim">ACTIONS MINUTES THIS MONTH ≈ ${h.minutesThisMonth} / ${h.budget}</p><div class="card"><table><tr><th>When</th><th>Run</th><th>Mode</th><th>Bug</th><th>Verdict</th><th>Score</th><th>Report</th></tr>${h.history.map((x) => `<tr><td>${esc((x.startedAt ?? '').replace('T', ' ').slice(0, 16))}</td><td>${esc(x.runId)}</td><td>${esc(x.mode)}</td><td>${esc(x.draw === 'NONE' ? 'none' : x.draw)}</td><td>${esc(x.verdict)}</td><td>${esc(x.score)}</td><td><a href="/r/${esc(x.runId)}" target="_blank" rel="noopener">OPEN</a></td></tr>`).join('') || '<tr><td colspan="7" class="dim">No runs saved yet.</td></tr>'}</table></div>`;
     return;
   }
   app.innerHTML = `

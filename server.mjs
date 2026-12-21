@@ -80,7 +80,12 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0
 app.get('/r/:runId', async (req, res) => {
   if (!/^[\w-]+$/.test(req.params.runId)) return res.status(400).send('bad id');
   const f = await G.readFile(`lab/reports/${req.params.runId}/report.json`).catch(() => null);
-  if (!f) return res.status(404).send('No stored report for this run.');
+  if (!f) {
+    const run = await G.readFile(`lab/reports/${req.params.runId}/run.json`).catch(() => null);
+    if (!run) return res.status(404).send('No stored report for this run.');
+    const j = JSON.parse(run.text);
+    return res.send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Run ${esc(j.runId)}</title><link rel="stylesheet" href="/lab.css"><main class="wrap"><h1>HOLLOW WATCH · RUN ${esc(j.runId)}</h1><p class="mono">${esc(j.state)} · ${esc(j.draw ?? '')}</p><p class="fail">${esc(j.error)}</p>${j.workflowUrl ? `<p><a href="${esc(j.workflowUrl)}">GitHub Actions run</a></p>` : ''}</main>`);
+  }
   const report = JSON.parse(f.text);
   const line = (await G.history().catch(() => [])).find((x) => x.runId === req.params.runId);
   const rows = report.results.map((x) => `<tr class="${x.outcome}"><td>${esc(x.id)}</td><td>${esc(x.title)}</td><td>${esc(x.outcome.toUpperCase())}</td><td>${esc(x.detail)}</td></tr>`).join('');
